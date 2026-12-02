@@ -1,5 +1,5 @@
 /* Service worker simple: la demo abre aunque no haya conexión. */
-var CACHE = 'consultorio-demo-v1';
+var CACHE = 'consultorio-demo-v2';
 var ASSETS = [
   './', './index.html', './css/styles.css', './js/data.js', './js/app.js',
   './manifest.webmanifest', './icons/icon.svg', './icons/icon-192.png',

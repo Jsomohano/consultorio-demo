@@ -241,7 +241,7 @@
   /* --- Nueva cita --- */
   function openNueva(o) {
     o = o || {};
-    F = { patientId: o.patientId || null, creating: false, name: '', phone: '', q: '', date: o.date || todayKey(), time: o.time || '', reason: 'Revisión', error: '' };
+    F = { patientId: o.patientId || null, creating: false, name: '', phone: '', q: '', date: o.date || todayKey(), time: o.time || '', reason: 'Revisión', dur: D.DUR['Revisión'], error: '' };
     sheet = null;
     stack.push({ name: 'nueva' });
     render();
@@ -281,23 +281,30 @@
   function reasonChips(sel) {
     return D.MOTIVOS.map(function (r) { return '<button type="button" class="chip' + (r === sel ? ' sel' : '') + '" data-act="pick-reason" data-r="' + r + '">' + r + '</button>'; }).join('');
   }
+  function durChips(sel) {
+    return [[30, '30 minutos'], [60, '1 hora']].map(function (d) {
+      return '<button type="button" class="chip' + (d[0] === sel ? ' sel' : '') + '" data-act="pick-dur" data-d="' + d[0] + '">' + d[1] + '</button>';
+    }).join('');
+  }
   function formMsg() {
     var m = F.error;
-    if (!m && F.time && F.date) { var c = check(F.date, F.time, D.DUR[F.reason]); if (c) m = checkMsg(c); }
+    if (!m && F.time && F.date) { var c = check(F.date, F.time, F.dur); if (c) m = checkMsg(c); }
     return m ? '<div class="err" role="alert">' + esc(m) + '</div>' : '';
   }
   function refreshForm() {
-    $('#f-slots').innerHTML = timeGrid(F.date, D.DUR[F.reason], F.time);
+    $('#f-slots').innerHTML = timeGrid(F.date, F.dur, F.time);
     $('#f-reasons').innerHTML = reasonChips(F.reason);
+    $('#f-dur').innerHTML = durChips(F.dur);
     $('#f-msg').innerHTML = formMsg();
   }
   function vNueva() {
     var body = '<div class="form"><div class="lbl">Paciente</div><div id="f-pat">' + patSection() + '</div>' +
+      '<div class="lbl">Motivo</div><div id="f-reasons" class="chips">' + reasonChips(F.reason) + '</div>' +
+      '<div class="lbl">Duración</div><div id="f-dur" class="chips">' + durChips(F.dur) + '</div>' +
       '<div class="lbl">Fecha</div><input id="f-date" class="inp" type="date" value="' + esc(F.date) + '">' +
       '<div class="quick"><button data-act="date-quick" data-d="0">Hoy</button><button data-act="date-quick" data-d="1">Mañana</button></div>' +
-      '<div class="lbl">Hora</div><div id="f-slots" class="slots">' + timeGrid(F.date, D.DUR[F.reason], F.time) + '</div>' +
-      '<div id="f-msg" class="msg">' + formMsg() + '</div>' +
-      '<div class="lbl">Motivo</div><div id="f-reasons" class="chips">' + reasonChips(F.reason) + '</div></div>';
+      '<div class="lbl">Hora</div><div id="f-slots" class="slots">' + timeGrid(F.date, F.dur, F.time) + '</div>' +
+      '<div id="f-msg" class="msg">' + formMsg() + '</div></div>';
     return { head: header({ title: 'Nueva cita', back: true }), body: body, bar: '<button class="btn primary" data-act="guardar-cita">Guardar cita</button>' };
   }
   function guardarCita() {
@@ -311,9 +318,9 @@
     }
     if (!F.date) { F.error = 'Elige la fecha de la cita.'; $('#f-msg').innerHTML = formMsg(); return; }
     if (!F.time) { F.error = 'Elige una hora para la cita.'; $('#f-msg').innerHTML = formMsg(); return; }
-    var c = check(F.date, F.time, D.DUR[F.reason]);
+    var c = check(F.date, F.time, F.dur);
     if (c) { F.error = ''; $('#f-msg').innerHTML = formMsg(); return; }
-    S.appts.push({ id: newId('a'), patientId: pid, date: F.date, time: F.time, reason: F.reason, detail: '', dur: D.DUR[F.reason], status: 'pendiente', reminded: false });
+    S.appts.push({ id: newId('a'), patientId: pid, date: F.date, time: F.time, reason: F.reason, detail: '', dur: F.dur, status: 'pendiente', reminded: false });
     persist();
     var p = pat(pid), when = F.date === todayKey() ? 'hoy' : F.date === addDays(todayKey(), 1) ? 'mañana' : shortDate(F.date);
     F = null; stack.pop(); render(); toast('Cita guardada: ' + p.first + ', ' + when);
@@ -597,7 +604,8 @@
       if (el.closest('#sheet')) { sheet.mv.time = el.dataset.time; sheet.error = ''; refreshMove(); }
       else { F.time = el.dataset.time; F.error = ''; refreshForm(); }
     },
-    'pick-reason': function (el) { F.reason = el.dataset.r; F.error = ''; refreshForm(); },
+    'pick-reason': function (el) { F.reason = el.dataset.r; F.dur = D.DUR[F.reason]; F.error = ''; refreshForm(); },
+    'pick-dur': function (el) { F.dur = Number(el.dataset.d); F.error = ''; refreshForm(); },
     'date-quick': function (el) { F.date = addDays(todayKey(), Number(el.dataset.d)); $('#f-date').value = F.date; F.error = ''; refreshForm(); },
     'pick-pat': function (el) { F.patientId = el.dataset.id; F.error = ''; $('#f-pat').innerHTML = patSection(); $('#f-msg').innerHTML = formMsg(); },
     'change-pat': function () { F.patientId = null; $('#f-pat').innerHTML = patSection(); },
